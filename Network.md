@@ -28,27 +28,28 @@ During the auth process we also setup are per-connection HMAC keys derived from 
 
 ### AuthCert XDR struct
 'Hello' message contains AuthCert struct with following fields
-1. Curve25519Public pubkey; - local node public key
-2. uint64 expiration; - Unix time expiration limit
-3. Signature sig; - signed sha256 on fields 1 and 2 by our local node private key
+- Curve25519Public pubkey; - local node public key
+- uint64 expiration; - Unix time expiration limit
+- Signature sig; - signed sha256 on fields 1 and 2 by our local node private key
 [(link)](https://github.com/stellar/stellar-core/blob/ddef8bcacc5193bdd4daa07af404f1b6b1adaf39/src/overlay/PeerAuth.cpp#L23-L34)
 
 ### Hello XDR struct
 
-uint32 ledgerVersion; - current ledger protocol version. Used for know how upgrade frames to latest versions from legacy nodes. Related to stellar-core version. [(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/main/Config.cpp)
-uint32 overlayVersion; - max overlay version understood
-uint32 overlayMinVersion; - min overlay version understood
-Hash networkID; - sha256 taked from local node network_passhrase
-string versionStr<100>; - node version as string only for information purposes
-int listeningPort; - on which we port we waiting connections
-NodeID peerID; - local node public key
-AuthCert cert; - see below
-uint256 nonce; - random number
+- uint32 ledgerVersion; - current ledger protocol version. Used for know how upgrade frames to latest versions from legacy nodes. Related to stellar-core version. [(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/main/Config.cpp)
+- uint32 overlayVersion; - max overlay version understood
+- uint32 overlayMinVersion; - min overlay version understood
+- Hash networkID; - sha256 taked from local node network_passhrase
+- string versionStr<100>; - node version as string only for information purposes
+- int listeningPort; - on which we port we waiting connections
+- NodeID peerID; - local node public key
+- AuthCert cert; - see below
+- uint256 nonce; - random number
 
 ## Messaging
 Authenticated nodes send to each other AuthenticatedMessage with the following struct: [(link)](https://github.com/stellar/stellar-core/blob/master/src/xdr/Stellar-overlay.x#L136)
 
-uint64 sequence; - incremental counter of sent messages
-StellarMessage message; - message content
-HmacSha256Mac mac; - HMAC key witch, was setup on auth stage.
+- uint64 sequence; - incremental counter of sent messages
+- StellarMessage message; - message content
+- HmacSha256Mac mac; - HMAC key witch, was setup on auth stage.
+
 Implementations [(link1)](https://github.com/tinco/stellar-core-go/blob/master/peer/handshake.go#L102), [(link2)](https://github.com/stellar/stellar-core/blob/master/src/overlay/PeerAuth.cpp#L90-L141)
