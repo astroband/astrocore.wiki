@@ -1,1 +1,2 @@
-Welcome to the astrocore wiki!
+SPECS:
+- [Network](https://github.com/astroband/astrocore/wiki/Network)
