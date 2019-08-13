@@ -4,11 +4,15 @@
 All nodes communicate over TCP. Messages are encoded with XDR([RFC 4506](http://tools.ietf.org/html/rfc4506.html)). XDR uses the similar approach to Protocol Buffers or Thrift. All data declarations can be found in the [reference stellar-core repo](https://github.com/stellar/stellar-core/tree/master/src/xdr).
 
 ## Node Identity
-Cryptographic operations are based on the Ed2559(for signatures) and Curve25519(for keypair generation).
-Each node is expected to maintain a secret seed, Public/Private Keypair based on seed, network hash to represent in which public or test network it works.
-Possible networks passphrases for hash:
-1. "Test SDF Network ; September 2015"
-2. "Public Global Stellar Network ; September 2015"
+Each node must maintain a secret seed, public and private keys, derived from the seed, and the hashed network passphrase, which determines, in what network node operates.
+
+Official Stellar networks passphrases are:
+1. `Test SDF Network ; September 2015` – the testnet
+2. `Public Global Stellar Network ; September 2015` – the public network
+
+Use any other string as the network passphrase to build private network.
+
+All cryptographic operations are based on the Ed25519 (for signatures) and Curve25519 (for keypair generation).
 
 ## Messages
 Stellar-core node supports the next messages:
