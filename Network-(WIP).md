@@ -47,8 +47,8 @@ union AuthenticatedMessage switch (uint32 v)
 Messages are minimally framed using the Record Marking (RM) standard of RFC5531
 (https://tools.ietf.org/html/rfc5531#page-16) and the RM-framed messages are
 transmitted over TCP/IP sockets, between peers.
- __________________________________
-|__4_bytes_header__|__XDR_message__|
+
+|  4 bytes header | XDR message |
 
 ## Handshake
 For every new connection, we need to build an AuthCert and Hello XDR structs. [(link)](https://github.com/stellar/stellar-core/blob/dd7f38dba232e20ae75a95641857c0b7ed0252e1/src/xdr/Stellar-overlay.x#L25-L43).
