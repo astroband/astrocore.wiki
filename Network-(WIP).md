@@ -1,6 +1,10 @@
 ## Communication Protocol
 All nodes communicate over TCP. Messages are encoded with XDR([RFC 4506](http://tools.ietf.org/html/rfc4506.html)). XDR uses the similar approach to Protocol Buffers or Thrift. All data declarations can be found in the [reference stellar-core repo](https://github.com/stellar/stellar-core/tree/master/src/xdr).
 
+## Peer Discovery
+When started for the first time, programs don't know the IP addresses of any active nodes.
+Initial trusted nodes(maintained by `stellar.org`) should be added at first startup. Once a program has connected to the other nodes, its can begin to request `GET_PEERS` messages and receive in response `PEERS` message with the IP addresses and port numbers of other peers on the network, providing a fully decentralized method of peer discovery. 
+
 ## Node Identity
 Each node must maintain a secret seed, public and private keys, derived from the seed, and the hashed network passphrase, which determines, in what network node operates.
 
