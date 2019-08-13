@@ -14,19 +14,49 @@ All cryptographic operations are based on the Ed25519 (for signatures) and Curve
 
 ## Messages
 Stellar-core node supports the next messages:
-* `ERROR_MSG`
-* `AUTH` – authenticate the node. Used in the handshake, follows `HELLO` message
-* `DONT_HAVE`
-* `GET_PEERS` – get a list of peers this node knows about
-* `PEERS`
-* `GET_TX_SET` – get a particular `txset` by its hash
-* `TX_SET`
-* `TRANSACTION` – pass on a tx you have heard about
-* `GET_SCP_QUORUMSET`
-* `SCP_QUORUMSET`
-* `SCP_MESSAGE`
-* `GET_SCP_STATE`
-* `HELLO` – initiate handshake. Precedes `AUTH` message
+```xdr
+union StellarMessage switch (MessageType type)
+{
+case ERROR_MSG:
+    Error error;
+case HELLO: // initiate handshake. Precedes `AUTH` message
+    Hello hello;
+case AUTH: //  authenticate the node. Used in the handshake, follows `HELLO` message
+    Auth auth;
+case DONT_HAVE:
+    DontHave dontHave;
+case GET_PEERS: // get a list of peers this node knows about
+    void;
+case PEERS:
+    PeerAddress peers<100>;
+
+case GET_TX_SET: // get a particular `txset` by its hash
+    uint256 txSetHash;
+case TX_SET:
+    TransactionSet txSet;
+
+case TRANSACTION: // pass on a tx you have heard about
+    TransactionEnvelope transaction;
+
+// SCP
+case GET_SCP_QUORUMSET:
+    uint256 qSetHash;
+case SCP_QUORUMSET:
+    SCPQuorumSet qSet;
+case SCP_MESSAGE:
+    SCPEnvelope envelope;
+case GET_SCP_STATE:
+    uint32 getSCPLedgerSeq; // ledger seq requested ; if 0, requests the latest
+};
+```
+The `StellarMessage` union contains 3 logically distinct kinds of message:
+
+ - Messages directed to or from a specific peer, with or without a response:
+   `HELLO`, `GET_PEERS`, `PEERS`, `DONT_HAVE`, `ERROR_MSG`
+ - One-way broadcast messages informing other peers of an event:
+   `TRANSACTION` and `SCP_MESSAGE`
+ - Two-way anycast messages requesting a value (by hash) or providing it:
+   `GET_TX_SET`, `TX_SET`, `GET_SCP_QUORUMSET`, `SCP_QUORUMSET`, `GET_SCP_STATE`
 
 Every message, except for `HELLO` and `ERROR`, goes with HMAC and the sequence number. All these pieces form `AuthenticatedMessage` structure:
 
@@ -51,16 +81,16 @@ transmitted over TCP/IP sockets, between peers.
 |  4 bytes header | XDR message |
 
 ## Handshake
-For every new connection, we need to build an AuthCert and Hello XDR structs. [(link)](https://github.com/stellar/stellar-core/blob/dd7f38dba232e20ae75a95641857c0b7ed0252e1/src/xdr/Stellar-overlay.x#L25-L43).
+For every new connection, we need to build an `AuthCert` and `HELLO` XDR structs. [(link)](https://github.com/stellar/stellar-core/blob/dd7f38dba232e20ae75a95641857c0b7ed0252e1/src/xdr/Stellar-overlay.x#L25-L43).
 
 Connection process:
 1. 'initiator' wants to connect to 'recipient'
 2. 'initiator' starts a TCP connection to 'recipient'
 3. connection is established
-4. 'initiator' sends HELLO to 'recipient'
-5. 'recipient' now has IP and listening port of 'initiator', sends HELLO back
-6. 'initiator' sends AUTH witch is just an empty message with valid mac
-7. 'recipient' verifies and sends AUTH back
+4. 'initiator' sends `HELLO` to 'recipient'
+5. 'recipient' now has IP and listening port of 'initiator', sends `HELLO` back
+6. 'initiator' sends `AUTH` witch is just an empty message with valid mac
+7. 'recipient' verifies and sends `AUTH` back
 
 If any verification step fails, the peer disconnects immediately. Optionally sending a list of other peers if 'recipient' can't accept more connections.
 [(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/overlay/Peer.cpp#L798)
@@ -98,3 +128,18 @@ struct Hello
     uint256 nonce; // some random number
 };
 ```
+
+## Broadcast
+
+Local node keeps track of which peers have sent us which broadcast messages,
+in order to ensure that for each broadcast message M and for each peer P, we
+either send M to P once (and only once), or receive M _from_ P (thereby
+inhibit sending M to P at all).
+
+The broadcast message types are `TRANSACTION` and `SCP_MESSAGE`.
+
+All messages are marked with the ledger sequence number to which they
+relate, and all broadcast-management information for a given ledger number
+is purged when the ledger closes.
+
+
