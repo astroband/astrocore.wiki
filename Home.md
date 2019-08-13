@@ -1,2 +1,2 @@
 SPECS:
-- [Network](https://github.com/astroband/astrocore/wiki/Network)
+- [Network](https://github.com/astroband/astrocore/wiki/Network-(WIP))
