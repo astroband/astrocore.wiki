@@ -74,8 +74,7 @@ union AuthenticatedMessage switch (uint32 v)
 ```
 
 ## Frames
-Messages are minimally framed using the Record Marking (RM) standard of RFC5531
-(https://tools.ietf.org/html/rfc5531#page-16) and the RM-framed messages are
+Messages are minimally framed using the `Record Marking (RM)` standard of [RFC 5531](https://tools.ietf.org/html/rfc5531#page-16) and the RM-framed messages are
 transmitted over TCP/IP sockets, between peers.
 
 |  4 bytes header | XDR message |
