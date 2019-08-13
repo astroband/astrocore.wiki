@@ -1,5 +1,3 @@
-# NETWORK
-
 ## Communication Protocol
 All nodes communicate over TCP. Messages are encoded with XDR([RFC 4506](http://tools.ietf.org/html/rfc4506.html)). XDR uses the similar approach to Protocol Buffers or Thrift. All data declarations can be found in the [reference stellar-core repo](https://github.com/stellar/stellar-core/tree/master/src/xdr).
 
