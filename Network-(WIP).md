@@ -31,12 +31,16 @@ Stellar-core node supports the next messages:
 Every message, except for `HELLO` and `ERROR`, goes with HMAC and the sequence number. All these pieces form `AuthenticatedMessage` structure:
 
 ```xdr
-  struct
-  {
-    uint64 sequence; // incremental counter of all messages node sent
-    StellarMessage message; // one of the messages listed above
-    HmacSha256Mac mac; // calculated on the handshake
-  }
+union AuthenticatedMessage switch (uint32 v)
+{
+  case 0:
+    struct
+    {
+      uint64 sequence; // incremental counter of all messages node sent
+      StellarMessage message; // one of the messages listed above
+      HmacSha256Mac mac; // calculated on the handshake
+    } v0;
+};
 ```
 
 ## Handshake
@@ -58,20 +62,32 @@ During the auth process we also setup per-connection HMAC keys derived from non-
 Implementations [(link1)](https://github.com/tinco/stellar-core-go/blob/master/peer/handshake.go#L102), [(link2)](https://github.com/stellar/stellar-core/blob/master/src/overlay/PeerAuth.cpp#L90-L141)
 
 ### AuthCert XDR struct
-'Hello' message contains AuthCert struct with following fields
-- Curve25519Public pubkey; - local node public key
-- uint64 expiration; - Unix time expiration limit
-- Signature sig; - signed sha256 on fields 1 and 2 by our local node private key
-[(link)](https://github.com/stellar/stellar-core/blob/ddef8bcacc5193bdd4daa07af404f1b6b1adaf39/src/overlay/PeerAuth.cpp#L23-L34)
+`HELLO` message contains `AuthCert` struct:
+
+```xdr
+struct AuthCert
+{
+    Curve25519Public pubkey; // the node's public key
+    uint64 expiration; // unix time
+    Signature sig; // signed sha256 on fields 1 and 2 by the nodes private key
+};
+```
+
+[(Reference signature implementation)](https://github.com/stellar/stellar-core/blob/ddef8bcacc5193bdd4daa07af404f1b6b1adaf39/src/overlay/PeerAuth.cpp#L23-L34)
 
 ### Hello XDR struct
 
-- `uint32 ledgerVersion` - current ledger protocol version. Used for know how upgrade frames to latest versions from legacy nodes. Related to stellar-core version. [(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/main/Config.cpp)
-- `uint32 overlayVersion` - max overlay version understood
-- `uint32 overlayMinVersion` - min overlay version understood
-- `Hash networkID` - sha256 taked from local node network_passhrase
-- `string versionStr<100>` - node version as string only for information purposes
-- `int listeningPort` - on which we port we waiting connections
-- `NodeID peerID` - local node public key
-- `AuthCert cert` - see below
-- `uint256 nonce` - random number
+```xdr
+struct Hello
+{
+    uint32 ledgerVersion; //current ledger protocol version. Used for know how upgrade frames to latest versions from legacy nodes. Related to stellar-core version.
+    uint32 overlayVersion; // max overlay version supported by the node
+    uint32 overlayMinVersion; // min overlay version understood by the node
+    Hash networkID; // sha256(network passphrase)
+    string versionStr<100>; // node version as a string (for information only)
+    int listeningPort; // the port node is listening to
+    NodeID peerID; // the node's public key
+    AuthCert cert; // see paragraph above for details
+    uint256 nonce; // some random number
+};
+```
