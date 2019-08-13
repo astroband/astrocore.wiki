@@ -1,7 +1,7 @@
 # NETWORK
 
 ## Communication Protocol
-All nodes communicate between each other over TCP encoded using XDR, also known as External Data Representation. XDR is specified in [RFC 4506](http://tools.ietf.org/html/rfc4506.html) and is similar to tools like Protocol Buffers or Thrift. All .X files can be found [here](https://github.com/stellar/stellar-core/tree/master/src/xdr).
+All nodes communicate over TCP. Messages are encoded with XDR([RFC 4506](http://tools.ietf.org/html/rfc4506.html)). XDR uses the similar approach to Protocol Buffers or Thrift. All data declarations can be found in the [reference stellar-core repo](https://github.com/stellar/stellar-core/tree/master/src/xdr).
 
 ## Node Identity
 Cryptographic operations are based on the Ed2559(for signatures) and Curve25519(for keypair generation).
@@ -10,7 +10,34 @@ Possible networks passphrases for hash:
 1. "Test SDF Network ; September 2015"
 2. "Public Global Stellar Network ; September 2015"
 
-## Initial Handshake
+## Messages
+Stellar-core node supports the next messages:
+* `ERROR_MSG`
+* `AUTH` – authenticate the node. Used in the handshake, follows `HELLO` message
+* `DONT_HAVE`
+* `GET_PEERS` – get a list of peers this node knows about
+* `PEERS`
+* `GET_TX_SET` – get a particular `txset` by its hash
+* `TX_SET`
+* `TRANSACTION` – pass on a tx you have heard about
+* `GET_SCP_QUORUMSET`
+* `SCP_QUORUMSET`
+* `SCP_MESSAGE`
+* `GET_SCP_STATE`
+* `HELLO` – initiate handshake. Precedes `AUTH` message
+
+Every message, except for `HELLO` and `ERROR`, goes with HMAC and the sequence number. All these pieces form `AuthenticatedMessage` structure:
+
+```xdr
+  struct
+  {
+    uint64 sequence; // incremental counter of all messages node sent
+    StellarMessage message; // one of the messages listed above
+    HmacSha256Mac mac; // calculated on the handshake
+  }
+```
+
+## Handshake
 For every new connection, we need to build an AuthCert and Hello XDR structs. [(link)](https://github.com/stellar/stellar-core/blob/dd7f38dba232e20ae75a95641857c0b7ed0252e1/src/xdr/Stellar-overlay.x#L25-L43).
 
 Connection process:
@@ -25,6 +52,8 @@ Connection process:
 If any verification step fails, the peer disconnects immediately. Optionally sending a list of other peers if 'recipient' can't accept more connections.
 [(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/overlay/Peer.cpp#L798)
 During the auth process we also setup per-connection HMAC keys derived from non-interactive ECDH on random curve25519 keys conveyed in CertA and CertB (certs signed by Node Ed25519 keys) the result of which is then fed through HKDF with the per-connection nonces. These keys required to sign all StellarMessage except Hello and Error. [(link)](https://github.com/stellar/stellar-core/blob/78a3e53f9e2bb8c0067cab54c332fc80a1ea08b6/src/overlay/PeerAuth.cpp#L74)
+
+Implementations [(link1)](https://github.com/tinco/stellar-core-go/blob/master/peer/handshake.go#L102), [(link2)](https://github.com/stellar/stellar-core/blob/master/src/overlay/PeerAuth.cpp#L90-L141)
 
 ### AuthCert XDR struct
 'Hello' message contains AuthCert struct with following fields
@@ -44,12 +73,3 @@ During the auth process we also setup per-connection HMAC keys derived from non-
 - `NodeID peerID` - local node public key
 - `AuthCert cert` - see below
 - `uint256 nonce` - random number
-
-## Messaging
-Authenticated nodes send to each other AuthenticatedMessage with the following struct: [(link)](https://github.com/stellar/stellar-core/blob/master/src/xdr/Stellar-overlay.x#L136)
-
-- uint64 sequence; - incremental counter of sent messages
-- StellarMessage message; - message content
-- HmacSha256Mac mac; - HMAC key witch, was setup on auth stage.
-
-Implementations [(link1)](https://github.com/tinco/stellar-core-go/blob/master/peer/handshake.go#L102), [(link2)](https://github.com/stellar/stellar-core/blob/master/src/overlay/PeerAuth.cpp#L90-L141)
