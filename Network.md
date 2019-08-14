@@ -14,6 +14,8 @@ Official Stellar networks passphrases are:
 
 Use any other string as the network passphrase to build private network.
 
+Sha256 of network passphrase id called "network id".
+
 All cryptographic operations are based on the Ed25519 (for signatures) and Curve25519 (for keypair generation).
 
 ## Messages
@@ -109,11 +111,16 @@ struct AuthCert
 {
     Curve25519Public pubkey; // the node's public key
     uint64 expiration; // unix time
-    Signature sig; // signed sha256 on fields 1 and 2 by the nodes private key
+    Signature sig;
 };
 ```
 
-[(Reference signature implementation)](https://github.com/stellar/stellar-core/blob/ddef8bcacc5193bdd4daa07af404f1b6b1adaf39/src/overlay/PeerAuth.cpp#L23-L34)
+`sig` is built this way:
+
+* concatenate network id, `ENVELOPE_TYPE_AUTH` XDR constant, `expiration` and `pubkey` to form a binary buffer
+* hash this buffer with sha256
+* sign this hash with node's private key
+* wrap the signature with `Signature` XDR data type
 
 ### Hello XDR struct
 
