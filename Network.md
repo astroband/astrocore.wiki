@@ -14,7 +14,7 @@ Official Stellar networks passphrases are:
 
 Use any other string as the network passphrase to build private network.
 
-Sha256 of network passphrase id called "network id".
+Sha256 of network passphrase is called "network id".
 
 All cryptographic operations are based on the Ed25519 (for signatures) and Curve25519 (for keypair generation).
 
