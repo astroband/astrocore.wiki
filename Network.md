@@ -89,19 +89,25 @@ transmitted over TCP/IP sockets, between peers.
 For every new connection, we need to build an `AuthCert` and `HELLO` XDR structs. [(link)](https://github.com/stellar/stellar-core/blob/dd7f38dba232e20ae75a95641857c0b7ed0252e1/src/xdr/Stellar-overlay.x#L25-L43).
 
 Connection process:
-1. 'initiator' wants to connect to 'recipient'
-2. 'initiator' starts a TCP connection to 'recipient'
-3. connection is established
-4. 'initiator' sends `HELLO` to 'recipient'
-5. 'recipient' now has IP and listening port of 'initiator', sends `HELLO` back
-6. 'initiator' sends `AUTH` witch is just an empty message with valid mac
-7. 'recipient' verifies and sends `AUTH` back
+1. **A** wants to connect to **B**
+1. **A** starts a TCP connection to **B**
+1. connection is established
+1. **A** builds `HELLO` message and sends it to **B**
+1. **B** now has IP and port of **A**, **B** builds `HELLO` message and sends it back to **A**
+1. **A** builds MAC key
+    1. get a shared secret, using Elliptic-Curve Diffie-Hellman (ECDH) key agreement on **A** and **B** public keys
+    1. feed this shared secret as a salt, and use concatenation of `0`, **A** nonce and **B** nonce as an input to HKDF (use Sha256 for hashing)
+    1. extract MAC key from the HKDF
+1. **A** builds `AUTH` message, which is an empty message with the MAC, and sends it to **B**
+1. **B** verifies `AUTH` message from **A**
+1. **B** builds MAC key its `AUTH` message and sends it back to **A**
+    1. get a shared secret, using Elliptic-Curve Diffie-Hellman (ECDH) key agreement on **A** and **B** public keys
+    1. feed this shared secret as a salt, and use concatenation of `1`, **B** nonce and **A** nonce as an input to HKDF (use Sha256 for hashing)
+    1. extract MAC key from the HKDF
+1. **B** builds `AUTH` message, which is an empty message with the MAC, and sends it back to **A**
+1. **A** verifies the `AUTH` message from **B**
 
-If any verification step fails, the peer disconnects immediately. Optionally sending a list of other peers if 'recipient' can't accept more connections.
-[(link)](https://github.com/stellar/stellar-core/blob/5f7821d327f8e873c1c5fd6b638e70e1f06066e1/src/overlay/Peer.cpp#L798)
-During the auth process we also setup per-connection HMAC keys derived from non-interactive ECDH on random curve25519 keys conveyed in CertA and CertB (certs signed by Node Ed25519 keys) the result of which is then fed through HKDF with the per-connection nonces. These keys required to sign all StellarMessage except Hello and Error. [(link)](https://github.com/stellar/stellar-core/blob/78a3e53f9e2bb8c0067cab54c332fc80a1ea08b6/src/overlay/PeerAuth.cpp#L74)
-
-Implementations [(link1)](https://github.com/tinco/stellar-core-go/blob/master/peer/handshake.go#L102), [(link2)](https://github.com/stellar/stellar-core/blob/master/src/overlay/PeerAuth.cpp#L90-L141)
+If any verification step fails, the peer disconnects immediately.
 
 ### AuthCert XDR struct
 `HELLO` message contains `AuthCert` struct:
